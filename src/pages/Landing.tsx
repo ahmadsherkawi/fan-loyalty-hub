@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nContext";
 import { supabase } from "@/integrations/supabase/client";
 import { compLabel } from "@/lib/competitions";
-import { pickBigGames, usePredictorFixtures } from "@/lib/predictor";
+import { fixtureWeight, pickBigGames, usePredictorFixtures } from "@/lib/predictor";
 import { FIXTURE_SELECT, isFinished, isLive, loc, useUpcomingParties, type FixtureWithTeams } from "@/lib/data";
 
 // Priority order: one game from each, the first six competitions that have a game coming up
@@ -44,7 +44,14 @@ function useBigGames() {
       // A tournament's knockout games (Gulf Cup) all show while they are this week; other competitions one game each
       const soon = now.getTime() + 4 * 864e5;
       const cup = all.filter((f) => TOURNAMENTS.includes(f.competition_code ?? "") && new Date(f.kickoff_at).getTime() < soon);
-      const pick = [...cup, ...BIG.filter((c) => !cup.some((f) => f.competition_code === c)).map((c) => all.find((f) => f.competition_code === c))]
+      // Each competition's biggest game of its next matchday (36 h from its first upcoming game), earliest on a tie
+      const nextBig = (c: string) => {
+        const list = all.filter((f) => f.competition_code === c);
+        if (!list.length) return undefined;
+        const end = new Date(list[0].kickoff_at).getTime() + 36 * 36e5;
+        return list.filter((f) => new Date(f.kickoff_at).getTime() <= end).reduce((best, f) => (fixtureWeight(f) > fixtureWeight(best) ? f : best));
+      };
+      const pick = [...cup, ...BIG.filter((c) => !cup.some((f) => f.competition_code === c)).map(nextBig)]
         .filter((f): f is FixtureWithTeams => !!f).slice(0, 6)
         .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at));
       const ids = pick.map((f) => f.id);

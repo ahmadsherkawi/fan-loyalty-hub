@@ -18,8 +18,13 @@ const BIG_CLUBS = new Set([
   "AHE", "NEJ", "ANS", // Lebanon
   "ZAM", "PYR", "MSR", // Egypt (Al Ahly shares AHL)
 ]);
-export const fixtureWeight = (f: FixtureWithTeams) =>
-  Number(BIG_CLUBS.has(f.home_team?.short_name ?? "")) + Number(BIG_CLUBS.has(f.away_team?.short_name ?? ""));
+/** National teams UAE fans turn up for. Only used for international competitions: codes like ESP/POR also belong to clubs. */
+const BIG_NATIONS = new Set(["ESP", "ENG", "FRA", "GER", "ITA", "POR", "NED", "BEL", "CRO", "TUR"]);
+const INTERNATIONAL = new Set(["UNL"]);
+export const fixtureWeight = (f: FixtureWithTeams) => {
+  const big = INTERNATIONAL.has(f.competition_code ?? "") ? BIG_NATIONS : BIG_CLUBS;
+  return Number(big.has(f.home_team?.short_name ?? "")) + Number(big.has(f.away_team?.short_name ?? ""));
+};
 const byWeight = (a: FixtureWithTeams, b: FixtureWithTeams) => fixtureWeight(b) - fixtureWeight(a) || a.kickoff_at.localeCompare(b.kickoff_at);
 
 export type BoardRow = { user_id: string; name: string; points: number; exact: number; made: number };
